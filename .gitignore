@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+venv/
+scores.json
+.DS_Store
+Thumbs.db
