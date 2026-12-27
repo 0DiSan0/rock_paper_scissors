@@ -4,6 +4,8 @@
 """
 
 import random
+import json
+import os
 
 # Допустимые ходы игрока: цифра -> название
 CHOICES = {
@@ -18,6 +20,60 @@ WIN_RULES = {
     "ножницы": "бумага",
     "бумага": "камень",
 }
+
+
+class ScoreBoard:
+    """
+    Хранит счёт игры и умеет сохранять его в JSON-файл.
+    """
+
+    def __init__(self, filepath="scores.json"):
+        self.filepath = filepath
+        self.user_wins = 0
+        self.computer_wins = 0
+        self.draws = 0
+        self._load()
+
+    def update(self, result):
+        """Обновляет счёт по результату раунда."""
+        if result == "user":
+            self.user_wins += 1
+        elif result == "computer":
+            self.computer_wins += 1
+        elif result == "draw":
+            self.draws += 1
+        else:
+            raise ValueError(f"Неизвестный результат раунда: {result}")
+
+    def show(self):
+        """Печатает текущий счёт в консоль."""
+        print("\n Текущий счёт:")
+        print(f"   Вы:        {self.user_wins}")
+        print(f"   Компьютер: {self.computer_wins}")
+        print(f"   Ничьи:     {self.draws}")
+
+    def save(self):
+        """Сохраняет счёт в файл в формате JSON."""
+        data = {
+            "user_wins": self.user_wins,
+            "computer_wins": self.computer_wins,
+            "draws": self.draws,
+        }
+        with open(self.filepath, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+    def _load(self):
+        """Загружает счёт из файла, если он существует."""
+        if not os.path.exists(self.filepath):
+            return
+        try:
+            with open(self.filepath, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self.user_wins = data.get("user_wins", 0)
+            self.computer_wins = data.get("computer_wins", 0)
+            self.draws = data.get("draws", 0)
+        except (json.JSONDecodeError, OSError):
+            print("  Не удалось прочитать scores.json — начинаем с нуля.")
 
 
 def get_computer_choice():
@@ -44,7 +100,7 @@ def get_user_choice():
         if raw in CHOICES:
             return CHOICES[raw]
 
-        print("❌ Некорректный ввод. Введите 0, 1, 2 или 3.")
+        print(" Некорректный ввод. Введите 0, 1, 2 или 3.")
 
 
 def determine_winner(user_choice, computer_choice):
@@ -65,11 +121,15 @@ def main():
     print("  Игра «Камень-Ножницы-Бумага»")
     print("=" * 40)
 
+    scoreboard = ScoreBoard()
+
     while True:
         user_choice = get_user_choice()
 
         if user_choice is None:
-            print("\nДо встречи! 👋")
+            scoreboard.save()
+            scoreboard.show()
+            print("\nСчёт сохранён. До встречи! ")
             break
 
         computer_choice = get_computer_choice()
@@ -77,13 +137,16 @@ def main():
         print(f"Компьютер: {computer_choice}")
 
         result = determine_winner(user_choice, computer_choice)
+        scoreboard.update(result)
 
         if result == "user":
-            print("🎉 Вы победили!")
+            print(" Вы победили!")
         elif result == "computer":
-            print("🤖 Победил компьютер.")
+            print(" Победил компьютер.")
         else:
-            print("🤝 Ничья.")
+            print(" Ничья.")
+
+        scoreboard.show()
 
 
 if __name__ == "__main__":
